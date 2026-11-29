@@ -116,7 +116,7 @@ let _apiListCache = null;
 
 // 追加：新規API（既存と同時スタート用）
 const EXTRA_API_BASES = [
-  "https://k-tube-api-v5.opik.net:8080",
+  "http://k-tube-api-v5.opik.net:8080",
 ];
 
 async function getApiList() {
