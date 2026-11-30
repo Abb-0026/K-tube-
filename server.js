@@ -141,6 +141,27 @@ async function incrementAccesses() {
   if (insertError) console.error("Insert error:", insertError);
 }
 
+// ====================== opik.net 中継プロキシ ======================
+// HTTPS ページから HTTP の opik.net を直接叩くと Mixed Content でブロックされるため、
+// サーバー側で中継する。
+const OPIK_BASE = 'http://k-tube-api-v5.opik.net:8080';
+
+app.post('/api/opik-proxy/api/extract', express.json(), async (req, res) => {
+  try {
+    const r = await fetch(`${OPIK_BASE}/api/extract`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(req.body),
+      signal: AbortSignal.timeout(15000),
+    });
+    const text = await r.text();
+    res.status(r.status).set('Content-Type', 'application/json').send(text);
+  } catch (e) {
+    console.error('opik proxy error:', e.message);
+    res.status(502).json({ error: 'opik_proxy_failed', message: e.message });
+  }
+});
+
 app.get("/video", async (req, res) => {
   const videoId = req.query.id;
   if (!videoId) return res.status(400).json({ error: "video id required" });
