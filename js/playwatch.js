@@ -129,7 +129,7 @@ async function getApiList() {
   try {
     const cached = sessionStorage.getItem('ktube_api_list');
     if (cached) {
-      _apiListCache = mergeExtra(JSON.parse(cached));  // ★ キャッシュにもマージ適用
+      _apiListCache = mergeExtra(JSON.parse(cached));  //  キャッシュにもマージ適用
       // マージ結果を書き戻しておくと次回も整合する
       try { sessionStorage.setItem('ktube_api_list', JSON.stringify(_apiListCache)); } catch (e) {}
       return _apiListCache;
@@ -140,7 +140,7 @@ async function getApiList() {
     const res = await fetch('/API.json');
     if (!res.ok) throw new Error('API.json の読み込みに失敗');
     const list = await res.json();
-    _apiListCache = mergeExtra(list);  // ★ 共通化
+    _apiListCache = mergeExtra(list);  //  共通化
     try { sessionStorage.setItem('ktube_api_list', JSON.stringify(_apiListCache)); } catch (e) {}
     return _apiListCache;
   } catch (err) {
@@ -196,23 +196,22 @@ function normalizeExtractResponse(data, baseUrl) {
   };
 }
 
-// ==================== 最速APIで動画情報を取得 ====================
+// ==================== APIで動画情報を取得 ====================
 async function fetchFastestApi(videoId, mode) {
   let apiList = await getApiList();
   if (!Array.isArray(apiList) || apiList.length === 0) throw new Error('APIリストが空です');
   apiList = filterApiList(apiList, mode);
 
-  // ★ 一気に同時スタート（既存＋新API）。5本程度を並列に。
+  //  一気に同時スタート
   const requests = apiList.map(baseUrl => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
 
-    // 新API（opik.net）は /api/extract 形式で叩く
-    const isExtractApi = /k-tube-api-v5\.opik\.net/.test(baseUrl);
+const isExtractApi = /k-tube-api-v5\.opik\.net/.test(baseUrl);
 
-    const url = isExtractApi
-      ? `${baseUrl}/api/extract`
-      : `${baseUrl}/video?v=${videoId}`;
+const url = isExtractApi
+  ? `/api/opik-proxy/api/extract`      // 自サーバー経由に変更
+  : `${baseUrl}/video?v=${videoId}`;
 
     const init = isExtractApi
       ? {
