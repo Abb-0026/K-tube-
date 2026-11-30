@@ -121,21 +121,29 @@ const EXTRA_API_BASES = [
 
 async function getApiList() {
   if (_apiListCache) return _apiListCache;
+
+  // 既存リストに新APIを後ろに連結（重複除外）
+  const mergeExtra = (list) =>
+    Array.from(new Set([...(Array.isArray(list) ? list : []), ...EXTRA_API_BASES]));
+
   try {
     const cached = sessionStorage.getItem('ktube_api_list');
-    if (cached) { _apiListCache = JSON.parse(cached); return _apiListCache; }
+    if (cached) {
+      _apiListCache = mergeExtra(JSON.parse(cached));  // ★ キャッシュにもマージ適用
+      // マージ結果を書き戻しておくと次回も整合する
+      try { sessionStorage.setItem('ktube_api_list', JSON.stringify(_apiListCache)); } catch (e) {}
+      return _apiListCache;
+    }
   } catch (e) {}
+
   try {
     const res = await fetch('/API.json');
     if (!res.ok) throw new Error('API.json の読み込みに失敗');
     const list = await res.json();
-    // ★ 既存リストはそのまま、新APIを後ろに連結（重複除外）
-    const merged = Array.from(new Set([...(Array.isArray(list) ? list : []), ...EXTRA_API_BASES]));
-    _apiListCache = merged;
-    try { sessionStorage.setItem('ktube_api_list', JSON.stringify(merged)); } catch (e) {}
-    return merged;
+    _apiListCache = mergeExtra(list);  // ★ 共通化
+    try { sessionStorage.setItem('ktube_api_list', JSON.stringify(_apiListCache)); } catch (e) {}
+    return _apiListCache;
   } catch (err) {
-    // フォールバック時も新APIを含める
     return [
       "https://splendid-jelly-e731bd.netlify.app/.netlify/functions",
       ...EXTRA_API_BASES,
